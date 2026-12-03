@@ -1,0 +1,25 @@
+# Dependencies & build outputs
+node_modules/
+build/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+/server.js
+
+# Environment & secrets
+.env*
+*.env
+!.env.example
+*.pem
+*.key
+
+# Supabase local CLI state
+supabase/.temp/
+supabase/.branches/
+
+# Tooling & OS files
+.aistudio/
+.DS_Store
+Thumbs.db
+*.log

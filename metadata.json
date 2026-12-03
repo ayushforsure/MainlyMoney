@@ -1,0 +1,6 @@
+{
+  "name": "MainlyMoney",
+  "description": "Your Personal AI Financial Companion — Understand your money. Control your spending. Grow your savings.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
