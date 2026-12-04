@@ -1,44 +1,31 @@
 import express, { Request, Response, NextFunction } from 'express';
-import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
-import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
+import { SupabaseClient, User } from '@supabase/supabase-js';
+import {
+  initializeBackendSupabase,
+  loadIsolatedServerEnv,
+} from './src/utils/serverEnv';
 
-dotenv.config();
+loadIsolatedServerEnv();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
 const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-const SUPABASE_URL = process.env.SUPABASE_URL || '';
-const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '';
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const BOLNA_API_KEY = process.env.BOLNA_API_KEY || '';
 const BOLNA_AGENT_ID = process.env.BOLNA_AGENT_ID || '';
 const ALLOW_GUEST_AI = process.env.ALLOW_GUEST_AI === 'true';
 
 // -----------------------------------------------------------------------------
-// Supabase Service-Role Admin Client (Strictly Backend)
+// Supabase Service-Role Admin Client (Strictly Backend, initialized after guard)
 // -----------------------------------------------------------------------------
+let SUPABASE_URL = '';
+let SUPABASE_PUBLISHABLE_KEY = '';
 let supabaseAdmin: SupabaseClient | null = null;
-if (SUPABASE_URL && SUPABASE_SECRET_KEY) {
-  try {
-    supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
-    console.log('[Auth] Supabase admin client initialized.');
-  } catch (err) {
-    console.warn('[Auth] Failed to initialize Supabase admin client:', err);
-  }
-} else {
-  console.warn('[Auth] Supabase credentials missing. Cloud authentication disabled.');
-}
 
 // -----------------------------------------------------------------------------
 // Gemini AI Client
@@ -391,6 +378,17 @@ function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFuncti
 // Server Initialization
 // -----------------------------------------------------------------------------
 async function startServer() {
+  const supabaseInit = initializeBackendSupabase();
+  SUPABASE_URL = supabaseInit.supabaseUrl;
+  SUPABASE_PUBLISHABLE_KEY = supabaseInit.supabasePublishableKey;
+  supabaseAdmin = supabaseInit.supabaseAdmin;
+
+  if (supabaseAdmin) {
+    console.log(`[Auth] Supabase admin client initialized (${supabaseInit.mode} mode).`);
+  } else {
+    console.warn('[Auth] Supabase credentials missing. Cloud authentication disabled.');
+  }
+
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
